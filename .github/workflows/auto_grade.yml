@@ -1,1 +1,57 @@
 
+name: AUTO_GRADE_SYSTEM
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-grade:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: CHECKOUT_CODE
+      uses: actions/checkout@v4
+
+    - name: SETUP_PYTHON
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    - name: SETUP_GO
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.21'
+
+    - name: SETUP_CLOJURE_LEIN
+      uses: DeLaGuardo/setup-clojure@master
+      with:
+        cli: 1.10.3.933
+        lein: 2.9.1
+
+    - name: RUN_GRADER
+      run: |
+        if [ -f "homework.py" ]; then
+          if [ -f "homework_test.py" ]; then
+            python -m unittest homework_test.py
+          else
+            python homework.py
+          fi
+        fi
+
+        if [ -f "main.go" ]; then
+          go build -o mysolution main.go
+          if ls *_test.go 1> /dev/null 2>&1; then
+            go test -v ./...
+          else
+            ./mysolution
+          fi
+        fi
+
+        if ls *.lux 1> /dev/null 2>&1 || [ -f "project.clj" ]; then
+          if [ -f "project.clj" ]; then
+            lein test
+          fi
+        fi
